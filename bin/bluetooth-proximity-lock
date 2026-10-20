@@ -1,0 +1,210 @@
+#!/usr/bin/env bash
+# bluetooth-proximity-lock: locks a user's desktop session when their phone stops answering over Bluetooth.
+# It never unlocks anything.
+#
+#   bluetooth-proximity-lock --user NAME [--config FILE]   run the daemon (what the systemd unit does)
+#   bluetooth-proximity-lock --check-config --user NAME [--config FILE]
+#   bluetooth-proximity-lock --probe MAC                   probe once, print present, absent or inconclusive
+#   bluetooth-proximity-lock --version | --help
+#
+# Default configuration file: /etc/bluetooth-proximity-lock/NAME.conf (see docs/configuration.md).
+set -uo pipefail
+
+VERSION=0.1.0
+CONF_DIR=/etc/bluetooth-proximity-lock
+# Exit statuses the unit excludes from restarts: restarting cannot fix them.
+EX_USAGE=64
+EX_UNAVAILABLE=69   # a required command is missing
+EX_CONFIG=78        # configuration missing or invalid
+
+usage() { sed -n '2,/^# Default configuration/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage_error() { echo "error: $1 (see --help)" >&2; exit "$EX_USAGE"; }
+config_error() { echo "$CONF: $1" >&2; exit "$EX_CONFIG"; }
+
+valid_mac() { [[ $1 =~ ^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$ ]]; }
+
+# The configuration is read as KEY=VALUE data, never sourced: the daemon runs as root.
+load_config() {
+    PHONE_MAC='' ABSENCE_DELAY=120 MISSED_PROBES=3 PROBE_INTERVAL=5 DRY_RUN=no
+    [ -r "$CONF" ] || config_error "unreadable or missing"
+    local line key value
+    while IFS= read -r line || [ -n "$line" ]; do
+        case "$line" in '' | '#'*) continue ;; esac
+        key=${line%%=*}
+        value=${line#*=}
+        [ "$key" != "$line" ] || config_error "line without '=': $line"
+        case "$key" in
+            PHONE_MAC | ABSENCE_DELAY | MISSED_PROBES | PROBE_INTERVAL | DRY_RUN) printf -v "$key" '%s' "$value" ;;
+            *) config_error "unknown key: $key" ;;
+        esac
+    done < "$CONF"
+    [ -n "$PHONE_MAC" ] || config_error "PHONE_MAC is missing"
+    valid_mac "$PHONE_MAC" || config_error "PHONE_MAC is not a Bluetooth address (XX:XX:XX:XX:XX:XX): $PHONE_MAC"
+    [[ $ABSENCE_DELAY =~ ^[0-9]+$ ]] || config_error "ABSENCE_DELAY is not a whole number of seconds: $ABSENCE_DELAY"
+    [[ $MISSED_PROBES =~ ^[1-9][0-9]*$ ]] || config_error "MISSED_PROBES is not a positive integer: $MISSED_PROBES"
+    [[ $PROBE_INTERVAL =~ ^[1-9][0-9]*$ ]] || config_error "PROBE_INTERVAL is not a positive integer: $PROBE_INTERVAL"
+    case "$DRY_RUN" in yes | no) ;; *) config_error "DRY_RUN must be yes or no: $DRY_RUN" ;; esac
+}
+
+require_commands() {
+    local cmd
+    for cmd in l2ping loginctl timeout; do
+        command -v "$cmd" >/dev/null || { echo "required command not found: $cmd" >&2; exit "$EX_UNAVAILABLE"; }
+    done
+    if command -v hcitool >/dev/null; then NAME_REQUEST=1; else NAME_REQUEST=0; fi
+}
+
+# One probe of $1. Status: 0 present, 1 absent, 2 inconclusive (PROBE_ERROR says why).
+# A Remote Name Request comes first: it needs no ACL link, so desktops do not show the phone as connected.
+# hcitool exits 0 even on failure; only a non-empty name proves presence. An empty name is NOT proof of
+# absence: some controllers answer "Command Disallowed" to every name request while any program runs a
+# discovery. l2ping then decides: paging still works during a discovery, and a page timeout ("Host is
+# down") or an unanswered echo is the real proof of absence. Any other l2ping failure is local (a link
+# being set up or torn down, adapter off) and says nothing about the phone.
+# hcitool must outlive the controller's page timeout (5.12 s by default): killed earlier, its name request
+# keeps paging and l2ping gets "Operation already in progress", so an absent phone would never be counted.
+# hcitool returns as soon as the controller answers; the timeout only guards against a hung adapter.
+# hcitool is deprecated upstream and packaged separately on some distributions; without it every probe
+# goes straight to l2ping, which works the same but briefly opens a link.
+probe() {
+    local mac=$1 out
+    PROBE_ERROR=
+    if [ "$NAME_REQUEST" = 1 ] && [ -n "$(timeout 15 hcitool name "$mac" 2>/dev/null)" ]; then return 0; fi
+    # LC_ALL=C: the error text is matched below, it must not be translated.
+    out=$(LC_ALL=C timeout 10 l2ping -c 1 -t 5 "$mac" 2>&1) && return 0
+    case "$out" in
+        *"Host is down"* | *"timed out"* | *"no response"*) return 1 ;;
+        *) PROBE_ERROR=${out##*$'\n'}; return 2 ;;
+    esac
+}
+
+# Prints the id of the user's graphical session, empty when they have none. Fails when the user has no
+# session at all (logged out) or logind cannot be asked.
+display_session() { loginctl show-user "$SESSION_USER" -p Display --value 2>/dev/null; }
+
+# Prints every session id of the user (space separated). Fails like display_session.
+all_sessions() { loginctl show-user "$SESSION_USER" -p Sessions --value 2>/dev/null; }
+
+session_locked() { [ "$(loginctl show-session "$1" -p LockedHint --value 2>/dev/null)" = yes ]; }
+
+# Locks the user's graphical session; when they have none, each of their sessions. Never another user's.
+lock_user() {
+    local display=$1 id
+    if [ -n "$display" ]; then
+        echo "locking session $display of $SESSION_USER"
+        loginctl lock-session "$display" || echo "loginctl could not lock session $display"
+        return 0
+    fi
+    for id in $(all_sessions); do
+        echo "no graphical session: locking session $id of $SESSION_USER"
+        loginctl lock-session "$id" || echo "loginctl could not lock session $id"
+    done
+}
+
+reset_absence() { since=0 misses=0 locked=0 doubtful=0; }
+
+# One iteration of the daemon loop. The state lives in since, misses, locked, doubtful and away.
+tick() {
+    local sessions display absent
+    if ! sessions=$(all_sessions) || [ -z "$sessions" ] || ! display=$(display_session); then
+        # Logged out, or only lingering (or logind unreachable, in which case it could not lock either):
+        # nothing of theirs to lock.
+        [ "$away" = 1 ] || echo "$SESSION_USER has no session: probing paused"
+        away=1
+        reset_absence
+        return 0
+    fi
+    [ "$away" = 0 ] || echo "$SESSION_USER has a session: probing resumed"
+    away=0
+    # Probing a locked session is pointless (this program never unlocks) and keeps the radio paging.
+    if [ -n "$display" ] && session_locked "$display"; then return 0; fi
+
+    probe "$PHONE_MAC"
+    case $? in
+        0)
+            if [ "$since" -gt 0 ]; then
+                echo "phone present again after $(($(date +%s) - since)) s ($misses unanswered probe(s))"
+            fi
+            reset_absence
+            ;;
+        1)
+            doubtful=0
+            misses=$((misses + 1))
+            [ "$since" -gt 0 ] || since=$(date +%s)
+            absent=$(($(date +%s) - since))
+            if [ "$absent" -ge "$ABSENCE_DELAY" ] && [ "$misses" -ge "$MISSED_PROBES" ] && [ "$locked" -eq 0 ]; then
+                if [ "$DRY_RUN" = yes ]; then
+                    echo "phone absent for $absent s ($misses probes): would lock (dry run)"
+                else
+                    echo "phone absent for $absent s ($misses probes)"
+                    lock_user "$display"
+                fi
+                locked=1   # once per absence: a manual unlock while the phone is away is not overridden
+            fi
+            ;;
+        *)
+            # Neither present nor absent: keep the counters as they are, log once per streak.
+            [ "$doubtful" -eq 1 ] || echo "inconclusive probe (ignored): $PROBE_ERROR"
+            doubtful=1
+            ;;
+    esac
+}
+
+run_daemon() {
+    load_config
+    require_commands
+    local mode=locks
+    [ "$DRY_RUN" = no ] || mode="dry run, never locks"
+    local how="name request, then l2ping"
+    [ "$NAME_REQUEST" = 1 ] || how="l2ping only (hcitool not installed)"
+    echo "bluetooth-proximity-lock $VERSION for $SESSION_USER: phone $PHONE_MAC, $how; $mode after $MISSED_PROBES" \
+        "missed probes and $ABSENCE_DELAY s, probe every $PROBE_INTERVAL s"
+    reset_absence
+    away=0
+    while true; do
+        tick
+        sleep "$PROBE_INTERVAL"
+    done
+}
+
+main() {
+    local action=run mac='' user=''
+    CONF=''
+    while (($#)); do
+        case "$1" in
+            --user) (($# >= 2)) || usage_error "--user needs a user name"; user=$2; shift ;;
+            --config) (($# >= 2)) || usage_error "--config needs a file"; CONF=$2; shift ;;
+            --check-config) action=check ;;
+            --probe) (($# >= 2)) || usage_error "--probe needs a Bluetooth address"; action=probe; mac=$2; shift ;;
+            --version) echo "bluetooth-proximity-lock $VERSION"; exit 0 ;;
+            -h | --help) usage; exit 0 ;;
+            *) usage_error "unknown argument: $1" ;;
+        esac
+        shift
+    done
+    if [ "$action" = probe ]; then
+        valid_mac "$mac" || usage_error "not a Bluetooth address: $mac"
+        require_commands
+        local status
+        probe "$mac"
+        status=$?
+        case $status in
+            0) echo present ;;
+            1) echo absent ;;
+            *) echo "inconclusive: $PROBE_ERROR" ;;
+        esac
+        exit "$status"
+    fi
+    [ -n "$user" ] || usage_error "--user is required"
+    [[ $user =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || usage_error "not a user name: $user"
+    SESSION_USER=$user
+    [ -n "$CONF" ] || CONF="$CONF_DIR/$user.conf"
+    if [ "$action" = check ]; then
+        load_config
+        echo "$CONF: valid (phone $PHONE_MAC, dry run: $DRY_RUN)"
+        exit 0
+    fi
+    run_daemon
+}
+
+main "$@"

@@ -1,0 +1,46 @@
+[Unit]
+Description=Lock the session of %i when their phone moves away (Bluetooth)
+Documentation=https://github.com/maximeallanic/bluetooth-proximity-lock
+After=bluetooth.service systemd-logind.service
+Wants=bluetooth.service
+# The daemon only exits on a fault: five failed starts in a minute is a broken setup, not a hiccup.
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+ExecStart=/usr/local/bin/bluetooth-proximity-lock --user %i
+Restart=on-failure
+RestartSec=5
+# 64 bad arguments, 69 missing l2ping/loginctl, 78 configuration missing or invalid: a restart cannot fix them.
+RestartPreventExitStatus=64 69 78
+
+# Sandboxing. The daemon stays uid 0 because locking a user's session from outside it is granted on the
+# uid (logind's own root check, and polkit always authorizes uid 0), not on a capability; every
+# capability but the one below is taken away.
+# hcitool and l2ping open raw Bluetooth sockets (CAP_NET_RAW); loginctl talks to logind over the
+# system bus (AF_UNIX). Bluetooth sockets exist only in the host network namespace: no PrivateNetwork.
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_BLUETOOTH
+IPAddressDeny=any
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

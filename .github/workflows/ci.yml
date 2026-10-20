@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  debian-testing:
+    name: ShellCheck and tests (Debian testing)
+    runs-on: ubuntu-latest
+    container: debian:testing
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            bash ca-certificates coreutils curl findutils git gzip shellcheck systemd tar
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: ShellCheck
+        run: |
+          shellcheck --version
+          shellcheck -x install.sh uninstall.sh verify.sh bin/bluetooth-proximity-lock lib/*.sh tests/*.sh scripts/*.sh
+      - name: Tests (fake Bluetooth, logind and systemd; unit checked with systemd-analyze)
+        run: bash tests/run.sh
+      - name: Release pin is empty or well formed
+        run: bash scripts/release.sh lint
+
+  distributions:
+    name: Tests (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: ubuntu:24.04
+            setup: apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates curl git
+          - image: fedora:latest
+            setup: dnf install -y curl diffutils findutils git gzip tar
+          - image: archlinux:latest
+            setup: pacman -Syu --noconfirm --needed curl diffutils findutils git gzip tar
+    steps:
+      - name: Install tools
+        run: ${{ matrix.setup }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tests
+        run: bash tests/run.sh

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 460" width="1000" height="460" font-family="'Google Sans Flex','Inter',system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',Helvetica,Arial,sans-serif" role="img" aria-label="Une sonde toutes les 5 s, trois réponses possibles">
+<title>Une sonde toutes les 5 s, trois réponses possibles</title>
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect width="1000" height="460" rx="18" fill="#111419"/>
+<text x="30" y="44" font-size="21" font-weight="700" fill="#ffffff">Une sonde toutes les 5 s, trois réponses possibles</text>
+<rect x="30" y="80" width="150" height="56" rx="12" fill="#1d2129" stroke="#3a414c" stroke-width="2"/><text x="105.0" y="114.0" text-anchor="middle" font-size="17" font-weight="700" fill="#ffffff">Toutes les 5 s</text>
+<polyline points="180,108 206,108" fill="none" stroke="#6b7280" stroke-width="2" marker-end="url(#head)"/>
+<rect x="210" y="72" width="220" height="72" rx="12" fill="#1d2129" stroke="#3a414c" stroke-width="2"/><text x="320.0" y="105.0" text-anchor="middle" font-size="17" font-weight="700" fill="#ffffff">Demande de nom</text><text x="320.0" y="124.0" text-anchor="middle" font-size="12.5" fill="#aeb4bd">sans ouvrir de connexion</text>
+<polyline points="430,108 586,108" fill="none" stroke="#6b7280" stroke-width="2" marker-end="url(#head)"/>
+<text x="508" y="98" text-anchor="middle" font-size="12.5" fill="#9aa1ab">un nom revient</text>
+<rect x="590" y="84" width="180" height="50" rx="25" fill="#16301f" stroke="#3ddc84" stroke-width="2"/><text x="680.0" y="106.0" text-anchor="middle" font-size="15" font-weight="700" fill="#8ff0b5">PRÉSENT</text><text x="680.0" y="125.0" text-anchor="middle" font-size="12.5" fill="#aeb4bd">compteur remis à zéro</text>
+<polyline points="320,144 320,196" fill="none" stroke="#6b7280" stroke-width="2" marker-end="url(#head)"/>
+<text x="332" y="175" text-anchor="start" font-size="12.5" fill="#9aa1ab">pas de nom</text>
+<rect x="210" y="200" width="220" height="72" rx="12" fill="#1d2129" stroke="#3a414c" stroke-width="2"/><text x="320.0" y="233.0" text-anchor="middle" font-size="17" font-weight="700" fill="#ffffff">l2ping</text><text x="320.0" y="252.0" text-anchor="middle" font-size="12.5" fill="#aeb4bd">appelle le téléphone</text>
+<polyline points="430,236 470,236 470,185 586,185" fill="none" stroke="#6b7280" stroke-width="2" marker-end="url(#head)"/>
+<polyline points="470,236 586,236" fill="none" stroke="#6b7280" stroke-width="2" marker-end="url(#head)"/>
+<polyline points="470,236 470,287 586,287" fill="none" stroke="#6b7280" stroke-width="2" marker-end="url(#head)"/>
+<text x="480" y="177" text-anchor="start" font-size="12.5" fill="#9aa1ab">écho reçu</text>
+<text x="480" y="228" text-anchor="start" font-size="12.5" fill="#9aa1ab">délai dépassé</text>
+<text x="480" y="279" text-anchor="start" font-size="12.5" fill="#9aa1ab">tout le reste</text>
+<rect x="590" y="160" width="180" height="50" rx="25" fill="#16301f" stroke="#3ddc84" stroke-width="2"/><text x="680.0" y="182.0" text-anchor="middle" font-size="15" font-weight="700" fill="#8ff0b5">PRÉSENT</text><text x="680.0" y="201.0" text-anchor="middle" font-size="12.5" fill="#aeb4bd">compteur remis à zéro</text>
+<rect x="590" y="211" width="180" height="50" rx="25" fill="#36191a" stroke="#ff6e5a" stroke-width="2"/><text x="680.0" y="233.0" text-anchor="middle" font-size="15" font-weight="700" fill="#ffab9f">ABSENT  +1</text><text x="680.0" y="252.0" text-anchor="middle" font-size="12.5" fill="#aeb4bd">une absence de plus</text>
+<rect x="590" y="262" width="180" height="50" rx="25" fill="#22262d" stroke="#7d8590" stroke-width="2"/><text x="680.0" y="284.0" text-anchor="middle" font-size="15" font-weight="700" fill="#c3c8cf">NON CONCLUANT</text><text x="680.0" y="303.0" text-anchor="middle" font-size="12.5" fill="#aeb4bd">ignoré, compteur gardé</text>
+<polyline points="770,236 791,236" fill="none" stroke="#6b7280" stroke-width="2" marker-end="url(#head)"/>
+<rect x="795" y="192" width="185" height="88" rx="12" fill="#1d2129" stroke="#ff6e5a" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="887.5" y="223" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">3 absences d'affilée</text>
+<text x="887.5" y="243" text-anchor="middle" font-size="12.5" fill="#aeb4bd">et</text>
+<text x="887.5" y="264" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">120 s depuis la première</text>
+<polyline points="887.5,280 887.5,318" fill="none" stroke="#6b7280" stroke-width="2" marker-end="url(#head)"/>
+<rect x="795" y="322" width="185" height="60" rx="12" fill="#251f45" stroke="#a78bfa" stroke-width="2"/><text x="887.5" y="349.0" text-anchor="middle" font-size="15.5" font-weight="700" fill="#d6c8ff">Verrouille la session</text><text x="887.5" y="368.0" text-anchor="middle" font-size="12.5" fill="#aeb4bd">une fois par absence</text>
+<line x1="30" y1="404" x2="970" y2="404" stroke="#2a2f37" stroke-width="1"/>
+<text x="30" y="434" font-size="14" fill="#d6c8ff" font-weight="700">Ne déverrouille jamais</text>
+<text x="330" y="434" font-size="14" fill="#c3c8cf">En pause pendant le verrouillage</text>
+<text x="970" y="434" text-anchor="end" font-size="14" fill="#8b929c">Valeurs par défaut, réglables</text>
+</svg>

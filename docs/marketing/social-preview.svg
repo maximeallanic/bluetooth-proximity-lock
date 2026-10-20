@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" font-family="'Google Sans Flex','Inter',system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',Helvetica,Arial,sans-serif">
+<rect width="1280" height="640" fill="#101318"/>
+<circle cx="1010" cy="330" r="90" fill="none" stroke="#3ddc84" stroke-width="3" stroke-opacity="0.55" stroke-dasharray="14 10"/>
+<circle cx="1010" cy="330" r="150" fill="none" stroke="#3ddc84" stroke-width="3" stroke-opacity="0.43" stroke-dasharray="12 10"/>
+<circle cx="1010" cy="330" r="210" fill="none" stroke="#3ddc84" stroke-width="3" stroke-opacity="0.31" stroke-dasharray="10 10"/>
+<circle cx="1010" cy="330" r="270" fill="none" stroke="#3ddc84" stroke-width="3" stroke-opacity="0.19" stroke-dasharray="8 10"/>
+<rect x="932" y="272" width="156" height="100" rx="10" fill="#1d2129" stroke="#a78bfa" stroke-width="4"/>
+<rect x="910" y="372" width="200" height="14" rx="7" fill="#a78bfa"/>
+<path d="M994,316 v-12 a16,16 0 0 1 32,0 v12" fill="none" stroke="#d6c8ff" stroke-width="6"/>
+<rect x="984" y="316" width="52" height="40" rx="7" fill="#d6c8ff"/>
+<circle cx="1010" cy="334" r="5" fill="#1d2129"/>
+<rect x="1169" y="512" width="52" height="92" rx="10" fill="#1d2129" stroke="#ff6e5a" stroke-width="4"/>
+<line x1="1187" y1="592" x2="1203" y2="592" stroke="#ff6e5a" stroke-width="4" stroke-linecap="round"/>
+<text x="72" y="150" font-size="34" font-weight="700" fill="#8ff0b5" font-family="'Adwaita Mono','DejaVu Sans Mono',monospace">bluetooth-proximity-lock</text>
+<text x="72" y="268" font-size="80" font-weight="800" fill="#ffffff">Your phone leaves,</text>
+<text x="72" y="368" font-size="80" font-weight="800" fill="#d6c8ff">your desktop locks.</text>
+<text x="72" y="480" font-size="30" fill="#c3c8cf">Lock-only: it never unlocks anything.</text>
+<rect x="72" y="532" width="367" height="46" rx="23" fill="#1d2129" stroke="#3a414c" stroke-width="2"/>
+<text x="255" y="562" text-anchor="middle" font-size="21" fill="#e6e8eb">Nothing to install on the phone</text>
+<rect x="452.74" y="532" width="177" height="46" rx="23" fill="#1d2129" stroke="#3a414c" stroke-width="2"/>
+<text x="541" y="562" text-anchor="middle" font-size="21" fill="#e6e8eb">Dry run first</text>
+<rect x="643.76" y="532" width="209" height="46" rx="23" fill="#1d2129" stroke="#3a414c" stroke-width="2"/>
+<text x="748" y="562" text-anchor="middle" font-size="21" fill="#e6e8eb">systemd + logind</text>
+</svg>

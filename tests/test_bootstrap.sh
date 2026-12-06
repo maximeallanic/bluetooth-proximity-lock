@@ -34,7 +34,7 @@ piped() {
 }
 
 t=no_release_yet_is_refused_clearly
-cp "$REPO_DIR/install.sh" "$SANDBOX/as-published.sh"
+pinned_installer "" "" > "$SANDBOX/as-published.sh"   # a checkout whose release is not pinned yet
 check $t "status" "$(piped "$SANDBOX/as-published.sh" --yes)" 1
 check_contains $t "$SANDBOX/out" "no release of bluetooth-proximity-lock has been published yet"
 check_contains $t "$SANDBOX/out" "git clone https://github.com/maximeallanic/bluetooth-proximity-lock.git"

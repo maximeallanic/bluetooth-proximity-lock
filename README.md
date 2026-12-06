@@ -15,7 +15,7 @@ minutes later, your session is locked. Like Windows Dynamic Lock, it only locks:
 anything, so coming back means typing your password as usual.
 
 ```sh
-git clone https://github.com/maximeallanic/bluetooth-proximity-lock.git && cd bluetooth-proximity-lock && ./install.sh
+curl -fsSL https://raw.githubusercontent.com/maximeallanic/bluetooth-proximity-lock/main/install.sh | bash
 ```
 
 By default the first install is a **dry run**: it writes `would lock (dry run)` in the journal and locks nothing until
@@ -90,9 +90,9 @@ off) for two minutes, and look for `would lock (dry run)`. When you are happy, s
 Check an installation at any time (it changes nothing):
 `bash /usr/local/share/bluetooth-proximity-lock/verify.sh`
 
-> **One-line install.** `curl -fsSL https://raw.githubusercontent.com/maximeallanic/bluetooth-proximity-lock/main/install.sh | bash`
-> works once a release is published: it only installs a release whose SHA-256 is written in `install.sh`, and
-> refuses to run while none is pinned. Until then, use the clone above. Options go after `bash -s --`.
+> **One-line install.** The `curl ... | bash` line at the top downloads release v0.1.0 and runs it only if its
+> SHA-256 matches the one written in `install.sh`. To read the code first, use the clone above. Options go
+> after `bash -s --`.
 
 ## Security model
 

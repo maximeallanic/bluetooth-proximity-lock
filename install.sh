@@ -24,8 +24,8 @@
 set -euo pipefail
 
 # Release this script installs when run through a pipe. Written by scripts/release.sh --pin, never by hand.
-RELEASE_VERSION=""
-RELEASE_SHA256=""
+RELEASE_VERSION="0.1.0"
+RELEASE_SHA256="278d2c64db7970f9c12e9f602eaadefa5995cc875a2fc03418376b2fb085812f"
 
 # --- Bootstrap (curl | bash): download the pinned release, check it, run its installer ---------------------
 bootstrap() {

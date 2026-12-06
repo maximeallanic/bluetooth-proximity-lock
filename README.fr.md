@@ -16,7 +16,7 @@ ne fait que verrouiller : il ne **déverrouille jamais** rien, et au retour vous
 d'habitude.
 
 ```sh
-git clone https://github.com/maximeallanic/bluetooth-proximity-lock.git && cd bluetooth-proximity-lock && ./install.sh
+curl -fsSL https://raw.githubusercontent.com/maximeallanic/bluetooth-proximity-lock/main/install.sh | bash
 ```
 
 Par défaut, la première installation est un **essai à blanc** : elle écrit `would lock (dry run)` dans le
@@ -98,10 +98,9 @@ Bluetooth) pendant deux minutes et cherchez `would lock (dry run)`. Pour passer 
 Vérifier l'installation, sans rien modifier :
 `bash /usr/local/share/bluetooth-proximity-lock/verify.sh`
 
-> **Installation en une ligne.** `curl -fsSL https://raw.githubusercontent.com/maximeallanic/bluetooth-proximity-lock/main/install.sh | bash`
-> fonctionnera dès qu'une version sera publiée : elle n'installe qu'une version dont le SHA-256 est inscrit
-> dans `install.sh`, et refuse de s'exécuter tant qu'aucune n'est épinglée. D'ici là, passez par le clone
-> ci-dessus. Les options se placent après `bash -s --`.
+> **Installation en une ligne.** La ligne `curl ... | bash` du début télécharge la version v0.1.0 et ne l'exécute
+> que si son SHA-256 correspond à celui inscrit dans `install.sh`. Pour lire le code d'abord, clonez le dépôt
+> (`git clone`, puis `./install.sh`). Les options se placent après `bash -s --`.
 
 ## Modèle de sécurité
 

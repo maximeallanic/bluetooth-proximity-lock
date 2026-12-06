@@ -5,6 +5,11 @@
 
 English | [Français](README.fr.md)
 
+> **Beta: tested on one machine only.** The probe logic has run daily on a single laptop (Debian testing, GNOME 51
+> on Wayland, Intel AX211, one Android phone). The installer, the systemd unit and everything else here are
+> checked against fakes and in containers, never yet on other hardware. Start in dry run, expect rough edges,
+> and please [report what you see](https://github.com/maximeallanic/bluetooth-proximity-lock/issues).
+
 **Your phone leaves, your Linux desktop locks.** Walk off with your phone in your pocket and, about two
 minutes later, your session is locked. Like Windows Dynamic Lock, it only locks: it **never unlocks**
 anything, so coming back means typing your password as usual.

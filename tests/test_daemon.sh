@@ -43,6 +43,37 @@ check $t "l2ping" "$(count '^l2ping')" 3
 check $t "lock requests" "$(count '^loginctl lock-session')" 0
 drop_sandbox
 
+# The link the l2ping probe creates is torn down at once (bluetoothd would connect audio profiles 2 s later): one
+# disconnect per probe, for the probed phone only.
+t=probe_link_is_torn_down
+run busy graphical no
+check $t "disconnects" "$(count '^hcitool dc AA:BB:CC:DD:EE:FF$')" 3
+drop_sandbox
+run absent graphical no
+check $t "disconnects on an absence" "$(count '^hcitool dc AA:BB:CC:DD:EE:FF$')" 1
+drop_sandbox
+# A link somebody else holds (tethering, file transfer) is never cut by the probe.
+t=foreign_link_is_left_alone
+LINK_EXISTS=1 run busy graphical no
+check $t "disconnects" "$(count '^hcitool dc')" 0
+check $t "l2ping" "$(count '^l2ping')" 3
+drop_sandbox
+# A name answer leaves no link: nothing to tear down.
+t=name_answer_leaves_no_link
+run present graphical no
+check $t "disconnects" "$(count '^hcitool dc')" 0
+drop_sandbox
+
+# Consecutive inconclusive probes back off (14, 28, 56, then the cap), a conclusive one keeps the interval.
+t=inconclusive_probes_back_off
+LOOPS=6 run inconclusive graphical no
+check $t "waits" "$(grep '^sleep ' "$SANDBOX/calls" | awk '{print $2}' | tr '\n' ' ')" "14 28 56 60 60 60 "
+drop_sandbox
+t=conclusive_probe_keeps_interval
+run present graphical no
+check $t "waits" "$(grep '^sleep ' "$SANDBOX/calls" | awk '{print $2}' | sort -u | tr '\n' ' ')" "7 "
+drop_sandbox
+
 # A local l2ping error says nothing about the phone: it must not count as an absence, and is logged once.
 t=local_error_is_not_absence
 run inconclusive graphical no
@@ -93,7 +124,7 @@ fake_clock "$INTERVAL" 3
 cat > "$SANDBOX/bin/hcitool" <<EOF
 #!/usr/bin/env bash
 echo "hcitool \$*" >> "$SANDBOX/calls"
-[ "\$(grep -c '^hcitool' "$SANDBOX/calls")" = 2 ] && echo "Test Phone"
+case "\$1" in name) [ "\$(grep -c '^hcitool name' "$SANDBOX/calls")" = 2 ] && echo "Test Phone" ;; esac
 exit 0
 EOF
 cat > "$SANDBOX/bin/l2ping" <<'EOF'

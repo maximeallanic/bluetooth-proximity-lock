@@ -64,7 +64,10 @@ fake_bluetooth() {
         cat > "$SANDBOX/bin/hcitool" <<EOF
 #!/usr/bin/env bash
 echo "hcitool \$*" >> "$SANDBOX/calls"
-[ "$phone" = present ] && echo "Test Phone"
+case "\$1" in
+    con) printf 'Connections:\n'; [ -n "\${LINK_EXISTS:-}" ] && echo "	< ACL AA:BB:CC:DD:EE:FF handle 256 state 1 lm CENTRAL" ;;
+    name) [ "$phone" = present ] && echo "Test Phone" ;;
+esac
 exit 0
 EOF
     fi
@@ -119,10 +122,12 @@ echo \$((1000000 + $step * \$(grep -c '^loop-sleep' "$SANDBOX/calls")))
 EOF
     cat > "$SANDBOX/bin/sleep" <<EOF
 #!/usr/bin/env bash
-if [ "\$1" = "$interval" ]; then
+# The interval, and the doubled waits of the back-off (up to 60 s), are the daemon loop's sleep.
+case "\$1" in "$interval" | $((interval * 2)) | $((interval * 4)) | $((interval * 8)) | 60)
+    echo "sleep \$1" >> "$SANDBOX/calls"
     echo "loop-sleep" >> "$SANDBOX/calls"
-    [ "\$(grep -c '^loop-sleep' "$SANDBOX/calls")" -ge $loops ] && kill "\$PPID"
-fi
+    [ "\$(grep -c '^loop-sleep' "$SANDBOX/calls")" -ge $loops ] && kill "\$PPID" ;;
+esac
 exit 0
 EOF
     chmod +x "$SANDBOX/bin/date" "$SANDBOX/bin/sleep"

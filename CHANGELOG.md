@@ -15,6 +15,8 @@ First public version.
 - Dry-run mode (`DRY_RUN=yes`), the default on a first install.
 - Installer with distribution detection (Debian/Ubuntu, Fedora, Arch), phone picker by Bluetooth class, a probe
   before installing, and a one-line install that downloads a release pinned by SHA-256.
+- The link `l2ping` opens is disconnected right after the probe (unless it existed before), so the desktop does
+  not see the phone connect and disconnect; consecutive inconclusive probes back off up to 60 s.
 - `verify.sh` and `uninstall.sh`, also installed under `/usr/local/share/bluetooth-proximity-lock/`.
 - Tests against a fake Bluetooth, logind and systemd layer; CI on Debian testing, Ubuntu, Fedora and Arch.
 

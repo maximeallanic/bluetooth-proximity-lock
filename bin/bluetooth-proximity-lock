@@ -67,11 +67,20 @@ require_commands() {
 # hcitool is deprecated upstream and packaged separately on some distributions; without it every probe
 # goes straight to l2ping, which works the same but briefly opens a link.
 probe() {
-    local mac=$1 out
+    local mac=$1 out rc had_link=1
     PROBE_ERROR=
     if [ "$NAME_REQUEST" = 1 ] && [ -n "$(timeout 15 hcitool name "$mac" 2>/dev/null)" ]; then return 0; fi
+    # The ACL link l2ping creates must not outlive the probe. bluetoothd's policy plugin sees any BR/EDR link of a
+    # bonded phone, waits 2 s and then connects the phone's audio profiles (HFP, A2DP); the phone refuses, the link
+    # drops, and the desktop shows the phone connected and disconnected every few seconds. A link torn down within
+    # milliseconds cancels that timer. A link that was already there (tethering, file transfer) is not ours: it is
+    # left alone. Needs hcitool; without it the link closes by itself.
+    if [ "$NAME_REQUEST" = 1 ]; then had_link=$(hcitool con 2>/dev/null | grep -ciF -- "$mac"); fi
     # LC_ALL=C: the error text is matched below, it must not be translated.
-    out=$(LC_ALL=C timeout 10 l2ping -c 1 -t 5 "$mac" 2>&1) && return 0
+    out=$(LC_ALL=C timeout 10 l2ping -c 1 -t 5 "$mac" 2>&1)
+    rc=$?
+    if [ "$NAME_REQUEST" = 1 ] && [ "$had_link" -eq 0 ]; then timeout 5 hcitool dc "$mac" >/dev/null 2>&1; fi
+    [ "$rc" -ne 0 ] || return 0
     case "$out" in
         *"Host is down"* | *"timed out"* | *"no response"*) return 1 ;;
         *) PROBE_ERROR=${out##*$'\n'}; return 2 ;;
@@ -101,9 +110,12 @@ lock_user() {
     done
 }
 
-reset_absence() { since=0 misses=0 locked=0 doubtful=0; }
+# Longest wait between two probes while they stay inconclusive; override with BACKOFF_MAX_S in the environment.
+BACKOFF_MAX_S=${BACKOFF_MAX_S:-60}
 
-# One iteration of the daemon loop. The state lives in since, misses, locked, doubtful and away.
+reset_absence() { since=0 misses=0 locked=0 doubtful=0 wait_s=$PROBE_INTERVAL; }
+
+# One iteration of the daemon loop. The state lives in since, misses, locked, doubtful, wait_s and away.
 tick() {
     local sessions display absent
     if ! sessions=$(all_sessions) || [ -z "$sessions" ] || ! display=$(display_session); then
@@ -122,12 +134,14 @@ tick() {
     probe "$PHONE_MAC"
     case $? in
         0)
+            wait_s=$PROBE_INTERVAL
             if [ "$since" -gt 0 ]; then
                 echo "phone present again after $(($(date +%s) - since)) s ($misses unanswered probe(s))"
             fi
             reset_absence
             ;;
         1)
+            wait_s=$PROBE_INTERVAL
             doubtful=0
             misses=$((misses + 1))
             [ "$since" -gt 0 ] || since=$(date +%s)
@@ -143,7 +157,12 @@ tick() {
             fi
             ;;
         *)
-            # Neither present nor absent: keep the counters as they are, log once per streak.
+            # Neither present nor absent: keep the counters as they are, log once per streak. The controller or
+            # bluetoothd is busy with something else (a page already pending, a discovery), and probing again
+            # after PROBE_INTERVAL adds to the very contention that made the probe fail, so consecutive
+            # inconclusive probes back off: the wait doubles up to BACKOFF_MAX_S, any conclusive probe resets it.
+            wait_s=$((wait_s * 2))
+            [ "$wait_s" -le "$BACKOFF_MAX_S" ] || wait_s=$BACKOFF_MAX_S
             [ "$doubtful" -eq 1 ] || echo "inconclusive probe (ignored): $PROBE_ERROR"
             doubtful=1
             ;;
@@ -163,7 +182,7 @@ run_daemon() {
     away=0
     while true; do
         tick
-        sleep "$PROBE_INTERVAL"
+        sleep "$wait_s"
     done
 }
 

@@ -5,6 +5,11 @@
 
 [English](README.md) | Français
 
+> **Bêta : testé sur une seule machine.** La logique de sonde tourne chaque jour sur un seul portable (Debian
+> testing, GNOME 51 sous Wayland, Intel AX211, un téléphone Android). L'installeur, l'unité systemd et le reste
+> sont vérifiés avec des simulations et en conteneur, jamais encore sur d'autres machines. Commencez en essai à
+> blanc, attendez-vous à des aspérités et [signalez ce que vous voyez](https://github.com/maximeallanic/bluetooth-proximity-lock/issues).
+
 **Votre téléphone s'en va, votre session Linux se verrouille.** Vous partez avec le téléphone en poche :
 environ deux minutes plus tard, la session est verrouillée. Comme le verrouillage dynamique de Windows, l'outil
 ne fait que verrouiller : il ne **déverrouille jamais** rien, et au retour vous tapez votre mot de passe comme

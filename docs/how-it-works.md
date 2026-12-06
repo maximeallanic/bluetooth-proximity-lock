@@ -32,6 +32,16 @@ progress": an absent phone would then never be counted.
 [compatibility.md](compatibility.md)), but it is optional. Without it, every probe is an `l2ping`, which
 works the same way; the cost is that the phone appears "connected" for a few seconds at every probe.
 
+## Busy radio and the link `l2ping` leaves
+
+When `l2ping` is needed it opens a short Bluetooth link. On a bonded phone, `bluetoothd` connects the audio
+profiles about 2 seconds after any such link appears; the phone refuses and the link drops, so the desktop would
+show the phone connecting and disconnecting every few seconds. The daemon therefore disconnects the link right
+after the probe (needs `hcitool`), unless the phone was already connected before the probe (tethering, a file
+transfer): that link is not ours and is left alone. When a probe is inconclusive, the wait before the next one
+doubles (up to 60 seconds) and returns to `PROBE_INTERVAL` at the first conclusive probe, so a busy controller is
+not hit again at full rate.
+
 ## When does it lock?
 
 Only when **both** hold:

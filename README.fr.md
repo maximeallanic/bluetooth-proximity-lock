@@ -30,6 +30,16 @@ journal et ne verrouille rien tant que vous ne l'avez pas décidé.
             fois. L'outil ne déverrouille jamais.">
 </p>
 
+<p align="center">
+  <img src="docs/assets/dry-run-demo.svg" width="900"
+       alt="Enregistrement de terminal : téléphone présent, le démon envoie une demande de nom à chaque sonde et n'écrit rien d'autre. Téléphone parti, il écrit « phone absent for 120 s (3 probes): would lock (dry run) » et ne verrouille rien.">
+</p>
+
+*Le vrai démon en essai à blanc, contre de faux `hcitool`, `l2ping` et `loginctl` (ceux des tests unitaires) : aucun
+téléphone nécessaire. L'horloge est factice aussi : 120 s ne s'écoulent pas pendant l'enregistrement.
+Enregistrement : [dry-run-demo.cast](docs/assets/dry-run-demo.cast) (`asciinema play`), produit par
+[make-demo.sh](docs/assets/make-demo.sh).*
+
 ## Pourquoi celui-ci
 
 Verrouiller selon la proximité Bluetooth est une vieille idée sous Linux : la dernière version de

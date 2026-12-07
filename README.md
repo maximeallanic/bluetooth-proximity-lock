@@ -28,6 +28,16 @@ you say so.
             ignored. After 3 absences in a row and 120 seconds, the session is locked once. It never unlocks.">
 </p>
 
+<p align="center">
+  <img src="docs/assets/dry-run-demo.svg" width="900"
+       alt="Terminal recording: with the phone present, the daemon sends a name request on every probe and logs nothing else. With the phone gone, it logs 'phone absent for 120 s (3 probes): would lock (dry run)' and locks nothing.">
+</p>
+
+*The real daemon in dry run, against fake `hcitool`, `l2ping` and `loginctl` (the unit tests' fakes), so it needs no
+phone. The clock is faked too: 120 s do not pass during the recording. Recording:
+[dry-run-demo.cast](docs/assets/dry-run-demo.cast) (`asciinema play`), made by
+[make-demo.sh](docs/assets/make-demo.sh).*
+
 ## Why this one
 
 Locking on Bluetooth proximity is an old idea on Linux: BlueProximity's last release dates from 2013. Many of
